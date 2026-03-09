@@ -1,0 +1,1153 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>GameDay Injury Tracker</title>
+  <style>
+    :root{--bg:#f4f8f7;--card:#ffffff;--card2:#f9fcfb;--line:#d7e6e2;--text:#1f2d2b;--muted:#5f7a75;--cyan:#00a9a2;--cyan2:#078b85;--chip:#e8f5f3;--radius:12px;--shadow-sm:0 1px 2px rgba(16,24,40,.05);--shadow-md:0 8px 20px rgba(8,60,56,.08);--density:1}
+    body{font-family:Inter,Segoe UI,Arial,sans-serif;margin:0;background:linear-gradient(180deg,#f6fbfa 0%,#eef7f5 100%);color:var(--text);line-height:1.4}
+    body.compact{--density:.88}
+    body.dark{--bg:#0f1716;--card:#13201e;--card2:#10201d;--line:#27433e;--text:#e6f2ef;--muted:#9fc0ba;--chip:#17322f;background:linear-gradient(180deg,#0e1716 0%,#121e1c 100%)}
+    .wrap{max-width:1320px;margin:14px auto;padding:0 14px}
+    .top{background:linear-gradient(135deg,#0b8f88,#11b5ac 60%,#32c8c1);color:#fff;padding:16px;border-radius:14px;margin-bottom:12px;border:1px solid #8ddfd9;box-shadow:0 8px 18px rgba(0,120,112,.18)}
+    .top h2{font-size:22px;letter-spacing:.2px}
+    .tophead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .userbtn{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff}
+    .avatar{width:24px;height:24px;border-radius:999px;object-fit:cover;background:#d7ece8;border:1px solid rgba(255,255,255,.45)}
+    .page-title{margin-top:8px;font-size:13px;background:rgba(255,255,255,.16);display:inline-block;padding:5px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.3)}
+    .muted{font-size:12px;color:var(--muted)}
+    .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line);border-radius:var(--radius);padding:calc(14px * var(--density));margin-bottom:10px;box-shadow:var(--shadow-sm)}
+    .card .card{background:#fff;border-color:#e3efec}
+    .tabs{position:sticky;top:8px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;padding:8px;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border:1px solid #d6e7e3;border-radius:var(--radius);box-shadow:var(--shadow-sm)}
+    .tabs button{padding:9px 11px;border-radius:10px;border:1px solid #d0e4df;background:#fff;color:#2b4642;cursor:pointer;font-weight:600;transition:all .15s ease;box-shadow:0 1px 1px rgba(16,24,40,.03)}
+    .tabs button:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(16,24,40,.08)}
+    .tabs .active{background:linear-gradient(135deg,#08a19a,#11b6ae);border-color:#0b938c;color:#fff;box-shadow:0 0 0 1px rgba(17,182,174,.15),0 4px 10px rgba(17,182,174,.2)}
+    .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:8px}
+    input,select,textarea,button{padding:calc(10px * var(--density));border:1px solid #c7ddd8;border-radius:10px;background:#fff;color:#1f2d2b;font-size:calc(14px * var(--density))}
+    body.dark input,body.dark select,body.dark textarea,body.dark button{background:#10211f;color:#e7f3f0;border-color:#2c4c46}
+    body.dark .top{border-color:#2d6f67}
+    body.dark .tabs{background:rgba(16,31,28,.92);border-color:#2b4a44}
+    body.dark .tabs button{background:#132622;color:#d7ece8;border-color:#2f5049}
+    body.dark th{background:#17302c;color:#d7ece8}
+    body.dark tr:nth-child(even) td{background:#122420}
+    body.dark tr:hover td{background:#16302b}
+    input:hover,select:hover,textarea:hover{border-color:#a7ccc5}
+    input:focus,select:focus,textarea:focus{outline:2px solid #97e7e2;outline-offset:1px;border-color:#57c9c1}
+    textarea{min-height:72px;resize:vertical}
+    input::placeholder,textarea::placeholder{color:#8aa5a0}
+    button{cursor:pointer}
+    button.primary{background:linear-gradient(135deg,#069b95,#09b7ae);color:#fff;border-color:#069b95;font-weight:700}
+    button.primary:hover{filter:brightness(1.03)}
+    .page{display:none}.page.active{display:block}
+    table{width:100%;border-collapse:separate;border-spacing:0;margin-top:6px;overflow:hidden;border-radius:10px}
+    th,td{border:1px solid #d7e6e2;padding:8px;font-size:13px;text-align:left}
+    .page h3{margin:0 0 10px 0}
+    th{background:#edf7f5;color:#274743;font-weight:700;position:sticky;top:0;z-index:1}
+    tr:nth-child(even) td{background:#fbfefe}
+    tr:hover td{background:#f2fbf9}
+    .chip{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid transparent}
+    .chip.out{background:#fde8e8;color:#b42318;border-color:#f5b4b4}
+    .chip.modified,.chip.doubtful,.chip.test{background:#fff4e5;color:#9a6700;border-color:#ffd8a8}
+    .chip.full,.chip.available,.chip.cleared{background:#e8f7ef;color:#067647;border-color:#b7ebcf}
+    .layout-2col{display:grid;grid-template-columns:1.4fr .8fr;gap:10px}
+    .hidden{display:none}
+    .actionbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+    .drawer{position:fixed;top:0;right:-420px;width:400px;max-width:92vw;height:100vh;background:#ffffff;border-left:1px solid #d7e6e2;z-index:30;transition:right .2s ease;padding:14px;overflow:auto}
+    .drawer.open{right:0}
+    .drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:29}
+    .drawer-backdrop.open{display:block}
+    .kpi-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:8px 0 12px}
+    .kpi{background:#f1fbf9;border:1px solid #cfe9e4;border-radius:10px;padding:10px;box-shadow:var(--shadow-sm)}
+    .kpi .v{font-size:24px;font-weight:800;color:#078b85}
+    .kpi .muted{font-size:11px;text-transform:uppercase;letter-spacing:.35px}
+    .quick-modal{position:fixed;inset:0;background:rgba(5,8,14,.72);display:none;align-items:center;justify-content:center;z-index:20}
+    .quick-modal.open{display:flex}
+    .quick-card{width:min(860px,94vw);max-height:88vh;overflow:auto}
+    .field label{display:block;font-size:12px;color:#456b66;margin-bottom:6px;font-weight:600;letter-spacing:.2px}
+    .req::after{content:' *';color:#ff8a8a}
+    .hint{font-size:11px;color:#8fa7cd}
+    .legend{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+    .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0f766e;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:var(--shadow-md);z-index:999;opacity:0;pointer-events:none;transition:opacity .2s ease}
+    .toast.show{opacity:1}
+    @media (max-width: 900px){
+      .layout-2col{grid-template-columns:1fr !important}
+      .tabs{position:static}
+      .row{grid-template-columns:1fr}
+      #topActionsCard{position:static}
+      th,td{font-size:12px;padding:7px}
+      table{display:block;overflow:auto;white-space:nowrap}
+    }
+    @media print{
+      @page{size:A4 portrait;margin:12mm}
+      body{background:#fff;color:#000;font-size:11pt}
+      .tabs,.quick-modal,.drawer,.drawer-backdrop,button,#loginCard{display:none !important}
+      input,select,textarea{border:none !important;background:transparent !important;color:#000 !important;padding:0}
+      .top{display:block !important;background:#fff !important;color:#000 !important;border:1px solid #000;box-shadow:none}
+      .top .muted{color:#000 !important}
+      .card{border:1px solid #000;background:#fff;box-shadow:none;break-inside:avoid}
+      th,td{border:1px solid #000;color:#000;padding:6px}
+      th{background:#f3f3f3 !important}
+      .page{display:block !important;margin-bottom:10mm}
+      .page h3::after{content:'  |  Clinic Copy';font-size:10pt;font-weight:400;color:#444}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="tophead">
+      <h2 style="margin:0">GameDay Injury Tracker v3</h2>
+      <button id="headerUserBtn" class="userbtn hidden" onclick="openProfileSettings()"><img id="headerUserPhoto" class="avatar" alt=""><span id="headerUserName">Account</span></button>
+    </div>
+    <div class="muted" style="color:#dffffb">EMR-style workflow: demographics, injuries, treatments, referrals, surgeries, inventory, contacts and reporting.</div>
+    <div id="activePageTitle" class="page-title">Dashboard</div>
+  </div>
+
+  <div id="loginCard" class="card">
+    <h3>Login</h3>
+    <div class="row">
+      <input id="email" value="admin@local"/>
+      <input id="password" type="password" value="admin123"/>
+      <button class="primary" onclick="login()">Login</button>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div id="topActionsCard" class="card row">
+      <select id="headerClub"></select>
+      <input id="headerTeam" placeholder="Team / Grade">
+      <input id="headerSeason" placeholder="Season (e.g. 2026)">
+      <button class="primary" onclick="openQuick('injury')">+ New Injury</button>
+      <button onclick="openQuick('treatment')">Quick Add Treatment</button>
+      <button onclick="tab('coach',document.querySelector('.nav-btn[data-id=\'coach\']'));loadCoach();">Generate Game Day Availability</button>
+      <select id="qaRole" class="hidden" onchange="applyViewAsRole()"><option value="">View as role (QA)</option><option value="club_admin">club_admin</option><option value="staff">staff</option><option value="coach">coach</option><option value="trainer">trainer</option><option value="physio">physio</option><option value="player">player</option></select>
+      <button id="qaResetBtn" class="hidden" onclick="resetViewAsRole()">Reset View</button>
+
+    </div>
+
+    <div class="tabs">
+      <button class="active nav-btn" data-id="dashboard" onclick="tab('dashboard',this)">🩺 Dashboard</button>
+      <button class="nav-btn" data-id="setup" onclick="tab('setup',this)">👤 Player Onboarding</button>
+      <button class="nav-btn" data-id="playerprofiles" onclick="tab('playerprofiles',this)">🗂️ Player Profiles</button>
+      <button class="nav-btn" data-id="injury" onclick="tab('injury',this)">🚑 Injury</button>
+      <button class="nav-btn" data-id="treatments" onclick="tab('treatments',this)">💊 Treatments</button>
+      <button class="nav-btn" data-id="rehabplans" onclick="tab('rehabplans',this)">🏃 Rehab Plans</button>
+      <button class="nav-btn" data-id="events" onclick="tab('events',this)">📋 Medical Events</button>
+      <button class="nav-btn" data-id="resources" onclick="tab('resources',this)">📞 Contacts</button>
+      <button class="nav-btn" data-id="coach" onclick="tab('coach',this)">🧾 Coach Portal</button>
+      <button class="nav-btn" data-id="clubmgmt" onclick="tab('clubmgmt',this)">🏛️ Club Management</button>
+      <button class="nav-btn" data-id="reports" onclick="tab('reports',this)">📊 Reports</button>
+      <button class="nav-btn" data-id="settings" onclick="tab('settings',this)">⚙️ Settings</button>
+      <button id="playerTab" class="hidden nav-btn" data-id="player" onclick="tab('player',this)">Player Portal</button>
+      <button id="adminTab" class="hidden nav-btn" data-id="admin" onclick="tab('admin',this)">Users</button>
+    </div>
+
+    <div id="quickModal" class="quick-modal" onclick="if(event.target.id==='quickModal') closeQuick()">
+      <div class="card quick-card">
+        <div class="actionbar"><h3 style="margin:0">Quick Add</h3><button onclick="closeQuick()">Close</button></div>
+        <div class="tabs" style="position:static"><button id="qTabInjury" class="active" onclick="quickTab('injury')">Injury</button><button id="qTabTreatment" onclick="quickTab('treatment')">Treatment</button></div>
+        <div id="quickInjury" class="page active">
+          <div class="row">
+            <div class="field"><label class="req">Player</label><select id="qInjuryPlayer"></select></div>
+            <div class="field"><label class="req">Date</label><input id="qInjuryDate" type="date"></div>
+            <div class="field"><label class="req">Body part</label><input id="qBodyPart" placeholder="e.g. Hamstring"></div>
+            <div class="field"><label class="req">Injury type</label><input id="qInjuryType" placeholder="e.g. Strain"></div>
+            <div class="field"><label class="req">Status</label><select id="qStatus"><option>Out</option><option>Test</option><option>Modified</option><option>Full</option><option>Cleared</option></select></div>
+          </div>
+          <div class="row">
+            <div class="field"><label>Severity</label><select id="qSeverity"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+            <div class="field"><label>Expected return</label><input id="qReturn" type="date"></div>
+            <div class="field" style="grid-column: span 3;"><label>Notes</label><textarea id="qNotes" placeholder="Optional"></textarea></div>
+          </div>
+          <div class="actionbar"><span id="qErrInjury" class="hint"></span><button class="primary" onclick="submitQuickInjury()">Save Injury</button></div>
+        </div>
+        <div id="quickTreatment" class="page">
+          <div class="row">
+            <div class="field"><label class="req">Injury</label><select id="qTreatInjury"></select></div>
+            <div class="field"><label class="req">Date</label><input id="qTreatDate" type="date"></div>
+            <div class="field"><label class="req">Type</label><select id="qTreatType"><option>Massage</option><option>Ice</option><option>Physio</option><option>Strength</option><option>Other</option></select></div>
+            <div class="field"><label>Notes</label><input id="qTreatNotes" placeholder="Optional"></div>
+          </div>
+          <div class="actionbar"><span id="qErrTreat" class="hint"></span><button class="primary" onclick="submitQuickTreatment()">Save Treatment</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="profileModal" class="quick-modal" onclick="if(event.target.id==='profileModal') closeProfileSettings()">
+      <div class="card quick-card" style="max-width:560px">
+        <div class="actionbar"><h3 style="margin:0">My Account</h3><button onclick="closeProfileSettings()">Close</button></div>
+        <div class="row">
+          <div class="field"><label>Email</label><input id="meEmail" disabled></div>
+          <div class="field"><label>Role</label><input id="meRole" disabled></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Name</label><input id="meName"></div>
+          <div class="field"><label>Profile photo</label><input id="mePhotoFile" type="file" accept="image/*" onchange="uploadProfilePhoto(event)"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Photo preview</label><img id="mePhotoPreview" class="avatar" style="width:48px;height:48px"></div>
+          <div class="field"><label>&nbsp;</label><button class="primary" onclick="saveMyProfile()">Save Details</button></div>
+        </div>
+        <h4 style="margin:6px 0">Change Password</h4>
+        <div class="row">
+          <div class="field"><label>Current password</label><input id="pwCurrent" type="password"></div>
+          <div class="field"><label>New password</label><input id="pwNew" type="password"></div>
+        </div>
+        <div class="row"><button onclick="changeMyPassword()">Update Password</button><button onclick="logout()">Logout</button></div>
+      </div>
+    </div>
+
+    <section id="dashboard" class="page active card">
+      <div class="actionbar"><h3 style="margin:0">Dashboard</h3><button class="primary" onclick="openQuick('injury')">+ New Injury</button></div>
+      <div class="row"><input id="fromDate" type="date"><input id="toDate" type="date"><button onclick="render()">Apply Date Filter</button></div>
+      <div class="legend"><span class="chip out">Out</span><span class="chip modified">Modified</span><span class="chip full">Full</span><span class="chip available">Available</span></div>
+      <div id="dash" class="kpi-strip"></div><div id="dash2" class="muted"></div>
+      <div class="card" style="margin-top:10px;"><h4 style="margin-top:0">Alerts: Worse Symptoms</h4><div id="alertBody" class="muted">No active alerts.</div></div>
+    </section>
+
+    <section id="setup" class="page card">
+      <h3>Player Onboarding</h3>
+      <div class="muted" style="margin-bottom:8px;">Create player records and optional player logins.</div>
+
+      <div id="clubOnboard" class="card" style="margin-bottom:10px;">
+        <h4 style="margin-top:0">Create Club</h4>
+        <div class="row"><input id="clubName" placeholder="Club name"><button class="primary can-edit" onclick="addClub()">Add Club</button></div>
+        <table>
+          <thead><tr><th>Club</th><th>Indicator</th><th>Club ID</th></tr></thead>
+          <tbody id="clubBody"></tbody>
+        </table>
+      </div>
+
+      <div id="playerProfileTools" class="card" style="margin-bottom:10px;">
+        <h4 style="margin-top:0">Player Profile Setup</h4>
+        <div class="muted" style="margin-bottom:8px;">Create and maintain player profiles with core medical details.</div>
+        <div class="row"><select id="playerClub"></select><input id="playerName" placeholder="Player name"><input id="playerNo" placeholder="No"><input id="playerPos" placeholder="Position"></div>
+        <div class="row"><input id="playerDob" type="date"><input id="playerWeight" placeholder="Weight"><input id="playerAllergies" placeholder="Allergies"><input id="playerMeds" placeholder="Medications"></div>
+        <div class="row"><input id="playerEmergencyName" placeholder="Emergency contact name"><input id="playerEmergencyPhone" placeholder="Emergency contact phone"></div>
+        <div class="row"><input id="playerLoginEmail" placeholder="Player login email (optional)"><input id="playerLoginPassword" type="password" placeholder="Player login password (optional)"><button class="primary can-edit" onclick="addPlayer()">Save Player Profile</button></div>
+        <table>
+          <thead><tr><th>Player</th><th>Club</th><th>No</th><th>Position</th><th>Emergency Contact</th></tr></thead>
+          <tbody id="playerBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="playerprofiles" class="page card">
+      <h3>Player Profiles</h3>
+      <div class="layout-2col">
+        <div>
+          <div class="row"><input id="ppSearch" placeholder="Search player" oninput="renderPlayerProfiles()"><select id="ppClubFilter" onchange="renderPlayerProfiles()"></select></div>
+          <table>
+            <thead><tr><th>Player</th><th>Club</th><th>No</th><th>Status</th></tr></thead>
+            <tbody id="ppListBody"></tbody>
+          </table>
+        </div>
+        <aside class="card" style="margin:0">
+          <h4 style="margin-top:0">Player Detail</h4>
+          <div id="ppDetail" class="muted">Select a player to view full profile.</div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="injury" class="page card">
+      <div class="actionbar"><h3 style="margin:0">Injury Workflow</h3><button onclick="toggleSidelineForm()">Sideline Quick Form</button></div>
+      <div id="sidelineCard" class="card hidden" style="margin-bottom:10px;">
+        <h4 style="margin-top:0">Sideline Quick Injury (Fast)</h4>
+        <div class="row">
+          <div class="field"><label class="req">Player</label><select id="sPlayer"></select></div>
+          <div class="field"><label class="req">Body part</label><input id="sBody" placeholder="e.g. Ankle"></div>
+          <div class="field"><label class="req">Type</label><input id="sType" placeholder="e.g. Sprain"></div>
+          <div class="field"><label class="req">Status</label><select id="sStatus"><option>Out</option><option>Test</option><option>Modified</option></select></div>
+          <div class="field"><label>Severity</label><select id="sSeverity"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div>
+        </div>
+        <div class="row"><div class="field"><label>Quick notes</label><input id="sNotes" placeholder="Optional"></div><div class="field"><label>&nbsp;</label><button type="button" class="primary" onclick="submitSidelineInjury()">Save Sideline Injury</button><div id="sErr" class="hint" style="margin-top:4px;"></div></div></div>
+      </div>
+      <div class="row">
+        <div class="field"><label class="req">Club</label><select id="iClub"></select></div>
+        <div class="field"><label class="req">Player</label><select id="iPlayer"></select></div>
+        <div class="field"><label>Match</label><select id="iMatch"></select></div>
+        <div class="field"><label class="req">Body part</label><input id="body" placeholder="e.g. Hamstring"></div>
+        <div class="field"><label class="req">Injury type</label><input id="itype" placeholder="e.g. Strain"></div>
+        <div class="field"><label>Severity</label><select id="sev" title="Injury Severity (1-5)"><option value="1">1 - Minor</option><option value="2">2 - First aid required</option><option value="3">3 - Moderate / monitor</option><option value="4">4 - Serious</option><option value="5">5 - Life threatening</option></select></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Date/Minute</label><input id="minute" placeholder="Minute"></div>
+        <div class="field"><label>Mechanism</label><input id="mech" placeholder="How it happened"></div>
+        <div class="field"><label>Immediate treatment</label><input id="imm" placeholder="First response"></div>
+        <div class="field"><label class="req">Status</label><select id="istat"><option>Out</option><option>Modified</option><option>Full</option><option>Cleared</option></select></div>
+        <div class="field"><label>Restrictions</label><input id="irestrict" placeholder="e.g. No contact, minutes cap 40"></div>
+      </div>
+      <div class="row"><div class="field"><label>Description</label><textarea id="idesc" placeholder="Injury description"></textarea></div></div>
+      <div class="row"><div class="field"><label>Photo URL</label><input id="photoUrl" placeholder="Optional"></div><div class="field"><label>Attachment URL</label><input id="attachUrl" placeholder="Optional"></div></div>
+      <div class="row"><div class="field"><label>Rehab notes</label><textarea id="rehab" placeholder="Optional"></textarea></div><div class="field"><label>Expected return</label><input id="ret" type="date"></div><div class="field"><label>Next review</label><input id="follow" type="date"></div><div class="field"><label>&nbsp;</label><button class="primary can-edit" onclick="addInjury()">Save Injury</button></div></div>
+    </section>
+
+    <section id="treatments" class="page card">
+      <h3>Daily Treatments</h3>
+      <div class="row">
+        <div class="field"><label class="req">Injury</label><select id="tInjury"></select></div>
+        <div class="field"><label class="req">Date</label><input id="tDate" type="date"></div>
+        <div class="field"><label class="req">Treatment type</label><input id="tType" placeholder="e.g. Physio"></div>
+        <div class="field"><label>Notes</label><input id="tNote" placeholder="Optional"></div>
+        <div class="field"><label>&nbsp;</label><button class="primary can-edit" onclick="addTreatment()">Save Treatment</button></div>
+      </div>
+      <table><thead><tr><th>Date</th><th>Player</th><th>Treatment</th><th>Clinician</th></tr></thead><tbody id="tBody"></tbody></table>
+    </section>
+
+    <section id="rehabplans" class="page card">
+      <h3>Rehab Plans (Physio/Club/Player Shared)</h3>
+      <div class="card" style="margin-bottom:8px;"><b>Overdue Rehab Tasks</b><div id="rpOverdue" class="muted" style="margin-top:6px;">No overdue tasks.</div></div>
+      <div class="row"><select id="rpPlayer"></select><input id="rpTitle" placeholder="Plan title"><input id="rpGoal" placeholder="Rehab goal"><select id="rpTemplate" onchange="applyRehabTemplate()"><option value="">Template (optional)</option><option>Hamstring Grade 1</option><option>Hamstring Grade 2</option><option>Ankle Sprain Grade 1</option><option>Concussion RTP Protocol</option><option>Shoulder AC Joint</option><option>Knee MCL</option></select></div>
+      <div class="row"><input id="taskExercise" placeholder="Exercise name"><input id="taskDose" placeholder="Sets/Reps or Duration"><input id="taskFreq" placeholder="Frequency (daily/3x week)"><input id="taskProgress" placeholder="Progression rule"><input id="taskAttach" placeholder="Attachment URL"><button type="button" onclick="addDraftTask()">Add Task</button></div>
+      <table><thead><tr><th>Exercise</th><th>Dose</th><th>Frequency</th><th>Progression</th><th>Attachment</th><th></th></tr></thead><tbody id="rpDraftBody"></tbody></table>
+      <div class="row"><button type="button" class="primary can-edit" onclick="createRehabPlan()">Create Rehab Plan</button><div id="rpErr" class="hint" style="align-self:center"></div></div>
+      <table><thead><tr><th>Player</th><th>Plan</th><th>Goal</th><th>Tasks</th></tr></thead><tbody id="rpBody"></tbody></table>
+    </section>
+
+    <section id="events" class="page card">
+      <h3>Medical Events (Concussion, Referral, Surgery, Doctor Orders, Medication, Claims)</h3>
+      <div class="row"><select id="evClub"></select><select id="evPlayer"></select><select id="evType"><option>Concussion</option><option>Referral</option><option>Surgery</option><option>Doctors Orders</option><option>Medication</option><option>Insurance Claim</option><option>Equipment on Loan</option></select><input id="evTitle" placeholder="Event title"><input id="evDate" type="date"><button class="primary can-edit" onclick="addEvent()">Save Event</button></div>
+      <textarea id="evNotes" placeholder="Event notes"></textarea>
+      <table><thead><tr><th>Date</th><th>Club</th><th>Player</th><th>Type</th><th>Title</th></tr></thead><tbody id="evBody"></tbody></table>
+    </section>
+
+    <section id="resources" class="page card">
+      <h3>Contacts</h3>
+      <div class="row"><select id="cClub"></select><input id="cName" placeholder="Contact name"><select id="cType"><option>Doctor</option><option>Clinic</option><option>Vendor</option><option>Insurance Provider</option></select><input id="cPhone" placeholder="Phone"><input id="cEmail" placeholder="Email"><button class="primary can-edit" onclick="addContact()">Add Contact</button></div>
+      <table><thead><tr><th>Name</th><th>Type</th><th>Phone</th><th>Email</th><th>Club</th></tr></thead><tbody id="contactBody"></tbody></table>
+    </section>
+
+    <section id="coach" class="page card"><h3>Coach Portal — Game Day List</h3><div class="row"><select id="coachClub"></select><button onclick="loadCoach()">Load</button><button onclick="window.print()">Print Game Day Sheet</button><div id="coachUpdated" class="muted"></div></div><table><thead><tr><th>Player</th><th>Status</th><th>Injury</th><th>Restrictions</th><th>Emergency Contact</th><th>Last Updated</th></tr></thead><tbody id="coachBody"></tbody></table></section>
+
+    <section id="clubmgmt" class="page card">
+      <h3>Club Management</h3>
+      <div class="muted" style="margin-bottom:8px;">Create, edit, billing-manage, and remove clubs.</div>
+      <div class="card" style="margin-bottom:10px;">
+        <h4 style="margin-top:0">Create New Club</h4>
+        <div class="row">
+          <div class="field"><label class="req">Club name</label><input id="newClubName" placeholder="Club name"></div>
+          <div class="field"><label>Club indicator</label><input id="newClubIndicator" placeholder="e.g. GW"></div>
+          <div class="field"><label>Contact email</label><input id="newClubEmail" placeholder="billing@club.com"></div>
+          <div class="field"><label>&nbsp;</label><button class="primary" onclick="createClubFromMgmt()">Create Club</button></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field"><label class="req">Club</label><select id="cmClub"></select></div>
+        <div class="field"><label>Club name</label><input id="cmName" placeholder="Club name"></div>
+        <div class="field"><label>Club indicator</label><input id="cmIndicator" placeholder="e.g. GW, TOR, GMHBA"></div>
+        <div class="field"><label>Contact email</label><input id="cmEmail" placeholder="billing@club.com"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Package / Plan</label><select id="cmTier" onchange="applyPackageTier()"><option>Bronze</option><option>Silver</option><option>Gold</option><option>Enterprise</option></select></div>
+        <div class="field"><label>Monthly fee</label><input id="cmFee" type="number" step="0.01"></div>
+        <div class="field"><label>Next billing date</label><input id="cmNext" type="date"></div>
+        <div class="field"><label>&nbsp;</label><button class="primary can-edit" onclick="saveClubDetails()">Save Club Details</button></div>
+      </div>
+      <div class="card" style="margin-top:8px;">
+        <h4 style="margin-top:0;">Subscription Status</h4>
+        <div id="cmStatus" class="muted">Select a club to view billing status.</div>
+        <div class="row" style="margin-top:8px;"><button class="primary can-edit" onclick="recordClubPayment()">Record Monthly Payment</button><button style="background:#fee2e2;color:#991b1b;border-color:#fecaca" onclick="deleteSelectedClub()">Deactivate Club</button></div>
+      </div>
+
+      <div class="card" style="margin-top:10px;">
+        <h4 style="margin-top:0;">Club List</h4>
+        <div class="muted" style="margin-bottom:6px;">Click a club row to load it into Club Management.</div>
+        <table>
+          <thead><tr><th>Club</th><th>Indicator</th><th>Plan</th><th>Monthly Fee</th><th>Status</th></tr></thead>
+          <tbody id="cmClubList"></tbody>
+        </table>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <h4 style="margin-top:0;">Deleted Clubs</h4>
+        <table>
+          <thead><tr><th>Club</th><th>Indicator</th><th>Deleted</th><th></th></tr></thead>
+          <tbody id="deletedClubBody"></tbody>
+        </table>
+      </div>
+      <div class="card" style="margin-top:10px;">
+        <h4 style="margin-top:0;">Season Management</h4>
+        <div class="row"><input id="seasonName" placeholder="Season label (e.g. 2026 Senior Men)"><button onclick="archiveSeason()">Archive Snapshot</button><button style="background:#fef3c7;border-color:#fde68a" onclick="rolloverSeason()">Archive + Rollover</button></div>
+        <div id="seasonArchiveBody" class="muted" style="margin-top:8px;max-height:180px;overflow:auto"></div>
+      </div>
+    </section>
+    <section id="reports" class="page card"><h3>Injury Log</h3><div class="layout-2col"><div><div class="row"><select id="reportPreset" onchange="applyReportPreset()"><option value="">Saved reports</option><option value="open">Open injuries</option><option value="last30">Injuries last 30 days</option><option value="concussion">Concussions this season</option><option value="highsev">High severity list</option></select><select id="logClub" onchange="render()"></select><select id="logStatus" onchange="render()"><option value="">All Status</option><option>Out</option><option>Modified</option><option>Full</option><option>Cleared</option></select><input id="logSearch" placeholder="Search player / injury type" oninput="render()"><button onclick="exportCSV()">Export Injury CSV</button><button onclick="window.print()">Print/PDF</button></div><table><thead><tr><th>Date</th><th>Club</th><th>Player</th><th>Type</th><th>Description</th><th>Status</th><th>Severity</th></tr></thead><tbody id="iBody"></tbody></table><div class="row" style="margin-top:8px"><button onclick="changeLogPage(-1)">Prev</button><span id="logPageInfo" class="muted"></span><button onclick="changeLogPage(1)">Next</button></div><div id="logEmpty" class="muted" style="display:none;margin-top:8px;">No injuries yet — log your first injury to start tracking availability.</div></div><aside class="card" style="margin:0"><h4 style="margin-top:0">At a glance</h4><div id="logStats" class="muted"></div><div style="margin-top:8px"><button class="primary" onclick="tab('injury',document.querySelector('.nav-btn[data-id=\'injury\']'))">Log an injury</button></div><div style="margin-top:8px"><button onclick="tab('treatments',document.querySelector('.nav-btn[data-id=\'treatments\']'))">Quick Add Treatment</button></div></aside></div></section>
+
+    <section id="settings" class="page card">
+      <h3>Settings</h3>
+      <div class="row">
+        <div class="field"><label>Display density</label><select id="densityMode" onchange="setDensity(this.value)"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+        <div class="field"><label>Theme</label><button onclick="toggleDarkMode()">Toggle light / dark mode</button></div>
+        <div class="field"><label>Game Day Mode (trainer)</label><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="gameDayToggle" onchange="applyGameDayMode()"> Enable focused game day view</label></div>
+      </div>
+      <div class="muted">Theme and density are saved on this device/browser.</div>
+    </section>
+
+    <section id="player" class="page card">
+      <div class="actionbar"><h3 style="margin:0">Player Portal</h3><button onclick="logout()">Log out</button></div>
+      <div class="tabs" style="position:static;margin-top:10px">
+        <button id="pTabInj" class="active" onclick="playerTab('inj')">My Injuries</button>
+        <button id="pTabRehab" onclick="playerTab('rehab')">My Rehab</button>
+        <button id="pTabDetails" onclick="playerTab('details')">My Details</button>
+      </div>
+
+      <div id="pPageInj" class="active">
+        <h4>My Injuries</h4>
+        <table><thead><tr><th>Type</th><th>Description</th><th>Status</th><th>Rehab Plan</th><th>Created</th></tr></thead><tbody id="playerInjBody"></tbody></table>
+        <h4>Comment on Injury</h4>
+        <div class="row"><select id="playerInjurySelect"></select><input id="playerCertUrl" placeholder="Medical certificate URL"><label><input type="checkbox" id="playerWorse"> Injury worse</label></div>
+        <textarea id="playerUpdateText" placeholder="Describe injury update/comment"></textarea>
+        <div class="row"><button class="primary" onclick="submitPlayerUpdate()">Submit Injury Comment</button></div>
+      </div>
+
+      <div id="pPageRehab" class="hidden">
+        <h4>My Rehab / Treatment Log</h4>
+        <table><thead><tr><th>Date</th><th>Treatment</th><th>Clinician</th></tr></thead><tbody id="playerTreatBody"></tbody></table>
+        <h4>My Rehab Plans</h4>
+        <table><thead><tr><th>Plan</th><th>Goal</th><th>Tasks</th></tr></thead><tbody id="playerPlanBody"></tbody></table>
+        <h4>Comment on Treatment</h4>
+        <div class="row"><select id="playerTreatmentSelect"></select></div>
+        <textarea id="playerTreatmentComment" placeholder="Comment on treatment"></textarea>
+        <div class="row"><button class="primary" onclick="submitPlayerTreatmentComment()">Submit Treatment Comment</button></div>
+
+        <h4>Comment on Rehab Plan</h4>
+        <div class="row"><select id="playerPlanSelect"></select></div>
+        <textarea id="playerPlanComment" placeholder="Comment on rehab plan"></textarea>
+        <div class="row"><button class="primary" onclick="submitPlayerPlanComment()">Submit Rehab Comment</button></div>
+      </div>
+
+      <div id="pPageDetails" class="hidden">
+        <h4>My Details</h4>
+        <div id="playerDetails" class="muted"></div>
+      </div>
+    </section>
+
+    <section id="admin" class="page card"><h3>Users</h3><div class="row"><input id="uName" placeholder="Name"><input id="uEmail" placeholder="Email"><input id="uPass" placeholder="Password"><select id="uRole"><option>staff</option><option>coach</option><option>trainer</option><option>physio</option><option>player</option><option>club_admin</option><option>admin</option></select><input id="uClubs" placeholder="Coach/trainer club indicators (e.g. GW,TOR)"><input id="uPlayerId" placeholder="Player role: playerId"><button class="primary" onclick="addUser()">Add User</button></div><div class="row"><select id="uClubPicker"></select><button onclick="addIndicatorToken()">Add selected club indicator</button></div><div class="row"><button onclick="downloadBackup()">Download Backup</button><input id="restoreFile" type="file" accept="application/json,.json"><button onclick="restoreBackup()">Restore Backup</button><label><input id="userShowDeleted" type="checkbox" onchange="loadUsers()"> Show deleted users</label></div><div id="uClubHints" class="muted" style="margin-bottom:8px;"></div><div class="row"><select id="userFilterClub" onchange="loadUsers()"></select><input id="userFilterSearch" placeholder="Search name/email" oninput="loadUsers()"></div><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Assigned Clubs</th><th>Player Link</th><th>Actions</th></tr></thead><tbody id="uBody"></tbody></table><div class="muted">Assign clubs by club indicator when creating users (e.g. GW, TOR). Filter list by club anytime.</div></section>
+  </div>
+</div>
+<div id="drawerBackdrop" class="drawer-backdrop" onclick="closeDrawer()"></div>
+<aside id="playerDrawer" class="drawer">
+  <div class="actionbar"><h3 style="margin:0">Player Summary</h3><button onclick="closeDrawer()">Close</button></div>
+  <div id="drawerContent" class="muted">Select an injury row to view details.</div>
+</aside>
+<div id="toast" class="toast"></div>
+<script>
+let data={clubs:[],players:[],matches:[],injuries:[],treatments:[],intakes:[],medicalEvents:[],inventory:[],contacts:[],rehabPlans:[]},me=null;
+let rpDraftTasks=[];
+let selectedProfilePlayerId='';
+let pendingProfilePhoto='';
+let logPage=1;
+const LOG_PAGE_SIZE=25;
+const by=(a,id)=>a.find(x=>x.id===id);
+const $=id=>document.getElementById(id);
+function toast(msg){ const t=$('toast'); if(!t) return; t.textContent=msg; t.classList.add('show'); clearTimeout(window.__toastT); window.__toastT=setTimeout(()=>t.classList.remove('show'),1800); }
+function setDensity(mode){ document.body.classList.toggle('compact', mode==='compact'); localStorage.setItem('uiDensity',mode); toast(`Density: ${mode}`); }
+function toggleDarkMode(){ const on = document.body.classList.toggle('dark'); localStorage.setItem('uiTheme', on?'dark':'light'); toast(on?'Dark mode on':'Light mode on'); }
+function initUiPrefs(){ const d=localStorage.getItem('uiDensity')||'comfortable'; if($('densityMode')) $('densityMode').value=d; document.body.classList.toggle('compact', d==='compact'); const th=localStorage.getItem('uiTheme')||'light'; document.body.classList.toggle('dark', th==='dark'); }
+function refreshHeaderUser(){
+  if(!$('headerUserBtn')) return;
+  $('headerUserBtn').classList.toggle('hidden', !me);
+  if(!me) return;
+  if($('headerUserName')) $('headerUserName').textContent = me.name || 'Account';
+  const photo = String(me.profilePhoto || '').trim();
+  if($('headerUserPhoto')){
+    if(photo){ $('headerUserPhoto').src = photo; $('headerUserPhoto').style.visibility='visible'; }
+    else { $('headerUserPhoto').src = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='; $('headerUserPhoto').style.visibility='hidden'; }
+  }
+}
+function currentRole(){ if(!me) return ''; const v=$('qaRole')?.value||''; return (['admin','club_admin'].includes(me.role) && v) ? v : me.role; }
+async function api(u,o={}){const r=await fetch(u,{headers:{'Content-Type':'application/json'},...o});if(!r.ok)throw new Error(await r.text());return r.json();}
+function tab(id,b){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');const labels={dashboard:'Dashboard',setup:'Player Onboarding',playerprofiles:'Player Profiles',injury:'Injury',treatments:'Treatments',rehabplans:'Rehab Plans',events:'Medical Events',resources:'Contacts',coach:'Coach Portal',clubmgmt:'Club Management',reports:'Reports',settings:'Settings',player:'Player Portal',admin:'Users'}; if($('activePageTitle')) $('activePageTitle').textContent = labels[id] || 'Injury Tracker';}
+function playerTab(key){
+  const map={inj:'pPageInj',rehab:'pPageRehab',details:'pPageDetails'};
+  Object.values(map).forEach(id=>$(id)?.classList.add('hidden'));
+  $(map[key])?.classList.remove('hidden');
+  ['pTabInj','pTabRehab','pTabDetails'].forEach(id=>$(id)?.classList.remove('active'));
+  if(key==='inj') $('pTabInj')?.classList.add('active');
+  if(key==='rehab') $('pTabRehab')?.classList.add('active');
+  if(key==='details') $('pTabDetails')?.classList.add('active');
+}
+function changeLogPage(delta){ logPage = Math.max(1, logPage + delta); render(); }
+async function archiveSeason(){
+  const seasonName = $('seasonName')?.value || '';
+  await api('/api/admin/season/archive',{method:'POST',body:JSON.stringify({seasonName})});
+  await loadSeasons();
+  toast('Season snapshot archived.');
+}
+async function rolloverSeason(){
+  const seasonName = $('seasonName')?.value || '';
+  const ok = confirm('Archive and rollover now? This clears matches, injuries, treatments, plans, events and intakes for a new season.');
+  if(!ok) return;
+  await api('/api/admin/season/rollover',{method:'POST',body:JSON.stringify({seasonName})});
+  logPage=1;
+  await refresh();
+  await loadSeasons();
+  toast('Rollover complete.');
+}
+async function loadSeasons(){
+  const box=$('seasonArchiveBody');
+  if(!box || !['admin','club_admin'].includes(me?.role)) return;
+  try{
+    const rows = await api('/api/admin/seasons');
+    box.innerHTML = rows.length ? rows.slice(0,20).map(s=>`• ${s.seasonName} — ${new Date(s.archivedAt).toLocaleString()} (injuries: ${s.summary?.injuries||0}, matches: ${s.summary?.matches||0})`).join('<br>') : 'No season archives yet.';
+  }catch{ box.innerHTML='Unavailable'; }
+}
+function fill(sel,arr,lab,placeholder='Select...'){if(!sel)return;const opts=arr.map(x=>`<option value='${x.id}'>${lab(x)}</option>`).join('');sel.innerHTML=`<option value=''>${arr.length?placeholder:'No data yet'}</option>`+opts;}
+function filteredInjuries(){const f=$('fromDate')?.value||'';const t=$('toDate')?.value||'';return data.injuries.filter(i=>{const d=(i.createdAt||'').slice(0,10);if(f&&d<f)return false;if(t&&d>t)return false;return true;});}
+function applyGameDayMode(){
+  const on = !!$('gameDayToggle')?.checked;
+  const hideIds = ['setup','rehabplans','coach'];
+  hideIds.forEach(id=>{
+    const btn = document.querySelector(`.nav-btn[data-id='${id}']`);
+    const page = $(id);
+    if(btn) btn.classList.toggle('hidden', on);
+    if(page) page.classList.toggle('hidden', on);
+  });
+  if(on){
+    const injuryBtn = document.querySelector(".nav-btn[data-id='injury']");
+    if(injuryBtn) tab('injury', injuryBtn);
+  }
+}
+
+function enforceAssignedClubOnly(){
+  if(!['coach','trainer'].includes(currentRole())) return;
+  const assignedClub = data.clubs?.[0]?.id || '';
+  if(!assignedClub) return;
+  const ids = ['playerClub','matchClub','iClub','coachClub','evClub','cClub','logClub','headerClub','ppClubFilter'];
+  ids.forEach(id=>{
+    const el = $(id);
+    if(!el) return;
+    el.value = assignedClub;
+    el.disabled = true;
+    const field = el.closest('.field');
+    if(field) field.style.display = 'none';
+  });
+}
+
+function lockByRole(){
+  const role = currentRole();
+  document.querySelectorAll('.nav-btn').forEach(btn=>btn.classList.remove('hidden'));
+  if($('topActionsCard')) $('topActionsCard').classList.remove('hidden');
+
+  // onboarding admin: clubs + users + settings only
+  if(role==='admin'){
+    document.querySelectorAll('.nav-btn').forEach(btn=>{ if(!['clubmgmt','admin','settings'].includes(btn.dataset.id||'')) btn.classList.add('hidden'); });
+    if($('playerProfileTools')) $('playerProfileTools').classList.add('hidden');
+    if($('clubOnboard')) $('clubOnboard').classList.add('hidden');
+    const b=document.querySelector('.nav-btn[data-id="clubmgmt"]'); if(b) tab('clubmgmt',b);
+    return;
+  }
+  if(role==='club_admin'){
+    document.querySelectorAll('.nav-btn').forEach(btn=>{ if(['admin'].includes(btn.dataset.id||'')) btn.classList.add('hidden'); });
+  }
+  // trainer: same as coach, but no club management or users tab
+  if(role==='trainer'){
+    const cm = document.querySelector('.nav-btn[data-id="clubmgmt"]');
+    if(cm) cm.classList.add('hidden');
+    const ad = document.querySelector('.nav-btn[data-id="admin"]');
+    if(ad) ad.classList.add('hidden');
+  }
+  // non-admin roles should never see Users tab
+  if(!['admin','club_admin'].includes(role)){
+    const ad = document.querySelector('.nav-btn[data-id="admin"]');
+    if(ad) ad.classList.add('hidden');
+  }
+  if($('gameDayToggle')) $('gameDayToggle').disabled = role!=='trainer';
+  if(['coach','trainer'].includes(role)) enforceAssignedClubOnly();
+  // player role UX
+  if(role==='player'){
+    document.querySelectorAll('.nav-btn').forEach(btn=>{ if(!['player','settings'].includes(btn.dataset.id||'')) btn.classList.add('hidden'); });
+    $('playerTab').classList.remove('hidden');
+    if($('topActionsCard')) $('topActionsCard').classList.remove('hidden');
+    tab('player',$('playerTab'));
+    playerTab('inj');
+  }
+}
+async function login(){try{await api('/api/login',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('password').value})});init();}catch{alert('login failed')}}
+async function logout(){await api('/api/logout',{method:'POST'});location.reload()}
+function openProfileSettings(){
+  if(!me) return;
+  $('meEmail').value = me.email || '';
+  $('meRole').value = me.role || '';
+  $('meName').value = me.name || '';
+  pendingProfilePhoto = me.profilePhoto || '';
+  if($('mePhotoPreview')) $('mePhotoPreview').src = pendingProfilePhoto || $('headerUserPhoto')?.src || '';
+  $('pwCurrent').value=''; $('pwNew').value='';
+  $('profileModal').classList.add('open');
+}
+function closeProfileSettings(){ $('profileModal')?.classList.remove('open'); }
+async function uploadProfilePhoto(e){
+  const file = e?.target?.files?.[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => { pendingProfilePhoto = String(reader.result||''); if($('mePhotoPreview')) $('mePhotoPreview').src = pendingProfilePhoto; };
+  reader.readAsDataURL(file);
+}
+async function saveMyProfile(){
+  const name = $('meName')?.value?.trim();
+  if(!name) return alert('Name is required');
+  const r = await api('/api/me',{method:'PATCH',body:JSON.stringify({name,profilePhoto:pendingProfilePhoto||''})});
+  me.name = r.user?.name || name;
+  me.profilePhoto = r.user?.profilePhoto || pendingProfilePhoto || '';
+  refreshHeaderUser();
+  toast('Profile updated');
+}
+async function changeMyPassword(){
+  const currentPassword = $('pwCurrent')?.value || '';
+  const newPassword = $('pwNew')?.value || '';
+  if(!currentPassword || !newPassword) return alert('Enter both current and new password');
+  await api('/api/me/password',{method:'POST',body:JSON.stringify({currentPassword,newPassword})});
+  $('pwCurrent').value=''; $('pwNew').value='';
+  toast('Password updated');
+}
+function applyViewAsRole(){
+  if(!['admin','club_admin'].includes(me?.role)) return;
+  lockByRole();
+  render();
+}
+function resetViewAsRole(){
+  if($('qaRole')) $('qaRole').value='';
+  lockByRole();
+  render();
+}
+async function init(){const m=await api('/api/me');if(!m.user)return;me=m.user;$('loginCard').classList.add('hidden');$('app').classList.remove('hidden');refreshHeaderUser();if(['admin','club_admin'].includes(me.role))$('adminTab').classList.remove('hidden');if(me.role==='player')$('playerTab').classList.remove('hidden');if(['admin','club_admin'].includes(me.role)){ $('qaRole')?.classList.remove('hidden'); $('qaResetBtn')?.classList.remove('hidden'); } await refresh();lockByRole();}
+async function refresh(){data=await api('/api/all');
+  ['playerClub','matchClub','iClub','coachClub','evClub','cClub','logClub','headerClub','cmClub','userFilterClub','uClubPicker','ppClubFilter'].forEach(id=>fill($(id),data.clubs,c=>`${c.name}${c.clubIndicator?` (${c.clubIndicator})`:''}`,'All clubs'));
+  fill($('iPlayer'),data.players.filter(p=>!$('iClub').value||p.clubId===$('iClub').value),p=>p.name,'All players');
+  fill($('evPlayer'),data.players.filter(p=>!$('evClub').value||p.clubId===$('evClub').value),p=>p.name,'All players');
+  fill($('iMatch'),data.matches.filter(m=>!$('iClub').value||m.clubId===$('iClub').value),m=>`${m.date} vs ${m.opponent}`,'All matches');
+  fill($('tInjury'),data.injuries.slice().reverse(),i=>`${by(data.players,i.playerId)?.name||'Unknown'} - ${i.injuryType}`,'Select injury');
+  fill($('rpPlayer'),data.players,p=>p.name,'Select player');
+  fill($('sPlayer'),data.players,p=>p.name,'Select player');
+  fill($('rpBulkPlayers'),data.players,p=>`${p.name} (${by(data.clubs,p.clubId)?.clubIndicator||by(data.clubs,p.clubId)?.name||''})`,'Select players');
+  loadDeletedClubs();
+  loadSeasons();
+  render();
+}
+function render(){
+  const injuries=filteredInjuries();
+  const logClub = $('logClub')?.value || '';
+  const logStatus = $('logStatus')?.value || '';
+  const q = ($('logSearch')?.value || '').toLowerCase().trim();
+  const preset = $('reportPreset')?.value || '';
+  const logRows = injuries.filter(i => {
+    if (logClub && i.clubId !== logClub) return false;
+    if (logStatus && i.status !== logStatus) return false;
+    if (preset==='highsev' && Number(i.severity) < 4) return false;
+    if (q) {
+      const playerName = (by(data.players,i.playerId)?.name || '').toLowerCase();
+      const type = (i.injuryType || '').toLowerCase();
+      const desc = (i.description || '').toLowerCase();
+      if (!playerName.includes(q) && !type.includes(q) && !desc.includes(q)) return false;
+    }
+    return true;
+  });
+  const paged = logRows.slice().reverse();
+  const totalPages = Math.max(1, Math.ceil(paged.length / LOG_PAGE_SIZE));
+  if(logPage>totalPages) logPage=totalPages;
+  const start = (logPage-1)*LOG_PAGE_SIZE;
+  const pageRows = paged.slice(start,start+LOG_PAGE_SIZE);
+  $('iBody').innerHTML=pageRows.map(i=>`<tr style="cursor:pointer" onclick="openDrawer('${i.id}')"><td>${new Date(i.createdAt).toLocaleDateString()}</td><td>${by(data.clubs,i.clubId)?.name||''}</td><td>${by(data.players,i.playerId)?.name||''}</td><td>${i.injuryType}</td><td>${i.description||''}</td><td><span class="chip ${statusChipClass(i.status)}">${i.status}</span></td><td>${i.severity}</td></tr>`).join('');
+  if($('logPageInfo')) $('logPageInfo').textContent = `Page ${logPage} / ${totalPages} · ${paged.length} results`;
+  if($('logEmpty')) $('logEmpty').style.display = paged.length ? 'none' : 'block';
+  const outCount = logRows.filter(i=>String(i.status).toLowerCase()==='out').length;
+  const modCount = logRows.filter(i=>String(i.status).toLowerCase().includes('mod')).length;
+  const clearedCount = logRows.filter(i=>String(i.status).toLowerCase()==='cleared').length;
+  const last7 = logRows.filter(i=> (Date.now()-new Date(i.createdAt).getTime()) <= 7*24*60*60*1000).length;
+  if($('logStats')) $('logStats').innerHTML = `Recent injuries: <b>${logRows.length}</b><br>Players out: <b>${outCount}</b><br>Modified/Test: <b>${modCount}</b><br>Cleared: <b>${clearedCount}</b><br>New last 7 days: <b>${last7}</b>`;
+  $('tBody').innerHTML=data.treatments.slice().reverse().map(t=>`<tr><td>${t.date}</td><td>${by(data.players,t.playerId)?.name||''}</td><td>${t.treatmentType}</td><td>${t.clinician}</td></tr>`).join('');
+  $('evBody').innerHTML=data.medicalEvents.slice().reverse().map(e=>`<tr><td>${e.eventDate}</td><td>${by(data.clubs,e.clubId)?.name||''}</td><td>${by(data.players,e.playerId)?.name||''}</td><td>${e.eventType}</td><td>${e.title}</td></tr>`).join('');
+  $('clubBody').innerHTML=data.clubs.map(c=>`<tr><td>${c.name}</td><td>${c.clubIndicator||'-'}</td><td><code>${c.id}</code></td></tr>`).join('');
+  $('cmClubList').innerHTML=data.clubs.map(c=>`<tr style="cursor:pointer" onclick="selectClubFromList('${c.id}')"><td>${c.name}</td><td>${c.clubIndicator||'-'}</td><td>${c.packageTier||'-'}</td><td>${c.monthlyFee??'-'}</td><td>${c.paymentStatus||'-'}</td></tr>`).join('');
+  $('playerBody').innerHTML=data.players.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<tr><td>${p.name}</td><td>${by(data.clubs,p.clubId)?.name||''}</td><td>${p.number||''}</td><td>${p.position||''}</td><td>${p.emergencyName||''} ${p.emergencyPhone||''}</td></tr>`).join('');
+  $('rpBody').innerHTML=data.rehabPlans.slice().reverse().map(r=>`<tr><td>${by(data.players,r.playerId)?.name||''}</td><td>${r.title||''}${r.template?`<div class='muted'>Template: ${r.template}</div>`:''}</td><td>${r.goal||''}</td><td>${(r.tasks||[]).map(t=>`${t.completed?'✅':'⬜'} <b>${t.exercise||t.text||''}</b>${t.dose?` · ${t.dose}`:''}${t.frequency?` · ${t.frequency}`:''}${t.painScore?` · Pain ${t.painScore}/10`:''}${t.progressionRule?` · ${t.progressionRule}`:''}${t.attachmentUrl?` · <a href='${t.attachmentUrl}' target='_blank'>Attachment</a>`:''}${t.completedAt?` (${t.completedAt.slice(0,10)})`:''}${(t.completionLogs&&t.completionLogs.length)?`<div class='muted'>Last completion: ${t.completionLogs[t.completionLogs.length-1].by} — ${t.completionLogs[t.completionLogs.length-1].comment||'No comment'}</div>`:''}${currentRole()==='player'&&data.players[0]?.id===r.playerId?` <button onclick=\"completeTask('${r.id}','${t.id}',${!t.completed})\">${t.completed?'Undo':'Done'}</button>`:''}`).join('<br>')}</td></tr>`).join('');
+  $('contactBody').innerHTML=data.contacts.slice().reverse().map(c=>`<tr><td>${c.name}</td><td>${c.type}</td><td>${c.phone}</td><td>${c.email}</td><td>${by(data.clubs,c.clubId)?.name||''}</td></tr>`).join('');
+  const open=injuries.filter(i=>!['Cleared','Full'].includes(i.status)).length;
+  const rtpWeek = injuries.filter(i=> i.expectedReturn && (new Date(i.expectedReturn)-Date.now())/(1000*60*60*24) <= 7 && (new Date(i.expectedReturn)-Date.now())/(1000*60*60*24) >=0).length;
+  const dueToday = data.treatments.filter(t => t.date === new Date().toISOString().slice(0,10)).length;
+  const highSev = injuries.filter(i => Number(i.severity)>=4).length;
+  $('dash').innerHTML=`
+    <div class="kpi"><div class="muted">Open / Modified</div><div class="v">${open}</div></div>
+    <div class="kpi"><div class="muted">High severity</div><div class="v">${highSev}</div></div>
+    <div class="kpi"><div class="muted">Return this week</div><div class="v">${rtpWeek}</div></div>
+    <div class="kpi"><div class="muted">Treatments today</div><div class="v">${dueToday}</div></div>
+    <div class="kpi"><div class="muted">Injuries (filtered)</div><div class="v">${injuries.length}</div></div>
+    <div class="kpi"><div class="muted">Medical Events</div><div class="v">${data.medicalEvents.length}</div></div>`;
+  const bp={}; injuries.forEach(i=>bp[i.bodyPart]=(bp[i.bodyPart]||0)+1); $('dash2').innerHTML='By body part: '+Object.entries(bp).map(([k,v])=>`${k}:${v}`).join(' | ');
+
+  const now = Date.now();
+  const overdue=[];
+  data.rehabPlans.forEach(r=>{
+    (r.tasks||[]).forEach(t=>{
+      const logs = (t.completionLogs||[]).slice().sort((a,b)=>new Date(b.at)-new Date(a.at));
+      const lastAt = logs[0]?.at || t.completedAt || r.createdAt;
+      const days = Math.floor((now - new Date(lastAt).getTime())/(1000*60*60*24));
+      const freq = String(t.frequency||'').toLowerCase();
+      const maxDays = freq.includes('daily') ? 1 : (freq.includes('3x') ? 3 : 2);
+      if(days>maxDays){ overdue.push({player:by(data.players,r.playerId)?.name||'Unknown',plan:r.title||'Rehab Plan',task:t.exercise||t.text||'',days}); }
+    });
+  });
+  if($('rpOverdue')) $('rpOverdue').innerHTML = overdue.length ? overdue.slice(0,20).map(o=>`• ${o.player}: ${o.task} (${o.plan}) — ${o.days}d overdue`).join('<br>') : 'No overdue tasks.';
+
+  const worseAlerts=[];
+  data.injuries.forEach(i=>{ (i.playerUpdates||[]).forEach(u=>{ if(u.worse) worseAlerts.push({at:u.at,inj:i,update:u}); }); });
+  worseAlerts.sort((a,b)=>new Date(b.at)-new Date(a.at));
+  if($('alertBody')) $('alertBody').innerHTML = worseAlerts.length ? worseAlerts.slice(0,15).map(a=>`• ${new Date(a.at).toLocaleString()} — ${by(data.players,a.inj.playerId)?.name||'Unknown'} (${a.inj.injuryType}): ${a.update.updateText||'Worse symptoms reported'}`).join('<br>') : 'No active alerts.';
+
+  renderPlayerPortal();
+  renderPlayerProfiles();
+  loadClubMgmt();
+  if(['admin','club_admin'].includes(me?.role))loadUsers();
+}
+
+function renderPlayerProfiles(){
+  const q = ($('ppSearch')?.value||'').toLowerCase().trim();
+  const clubId = $('ppClubFilter')?.value || '';
+  const list = data.players.filter(p=>{
+    if(clubId && p.clubId!==clubId) return false;
+    if(q && !(`${p.name||''} ${p.number||''} ${p.position||''}`.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a,b)=> (a.name||'').localeCompare(b.name||''));
+
+  if(!selectedProfilePlayerId && list.length) selectedProfilePlayerId = list[0].id;
+  if(selectedProfilePlayerId && !list.some(p=>p.id===selectedProfilePlayerId)) selectedProfilePlayerId = list[0]?.id || '';
+
+  $('ppListBody').innerHTML = list.map(p=>{
+    const latest = data.injuries.filter(i=>i.playerId===p.id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt))[0];
+    const status = latest?.status || 'Available';
+    return `<tr style='cursor:pointer;${p.id===selectedProfilePlayerId?'background:#e8f5f3;':''}' onclick="selectProfilePlayer('${p.id}')"><td>${p.name||''}</td><td>${by(data.clubs,p.clubId)?.name||''}</td><td>${p.number||''}</td><td><span class='chip ${statusChipClass(status)}'>${status}</span></td></tr>`;
+  }).join('');
+
+  const p = data.players.find(x=>x.id===selectedProfilePlayerId);
+  if(!p){ $('ppDetail').innerHTML = 'No players found.'; return; }
+  const injuries = data.injuries.filter(i=>i.playerId===p.id).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const active = injuries.filter(i=>!['Cleared','Full'].includes(i.status));
+  const past = injuries.filter(i=>['Cleared','Full'].includes(i.status));
+  const plans = data.rehabPlans.filter(r=>r.playerId===p.id);
+  const treatments = data.treatments.filter(t=>t.playerId===p.id).sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+  const timeline = [
+    ...injuries.map(i=>({at:i.createdAt,type:'Injury',text:`${i.injuryType} (${i.status})`})),
+    ...data.treatments.filter(t=>t.playerId===p.id).map(t=>({at:(t.createdAt||`${t.date}T00:00:00`),type:'Treatment',text:`${t.treatmentType}`})),
+    ...data.medicalEvents.filter(e=>e.playerId===p.id).map(e=>({at:e.createdAt,type:e.eventType||'Event',text:e.title||e.notes||''}))
+  ].sort((a,b)=>new Date(b.at)-new Date(a.at)).slice(0,12);
+
+  $('ppDetail').innerHTML = `
+    <div><b>${p.name}</b> · ${by(data.clubs,p.clubId)?.name||''} · #${p.number||''} · ${p.position||''}</div>
+    <div class='muted' style='margin:6px 0 10px;'>DOB: ${p.dob||'—'} · Weight: ${p.weight||'—'} · Physical expiry: ${p.physicalExpiry||'—'}</div>
+    <div><b>Allergies:</b> ${p.allergies||'—'}</div>
+    <div><b>Medication:</b> ${p.medications||'—'}</div>
+    <div><b>Emergency Contact:</b> ${p.emergencyName||'—'} ${p.emergencyPhone||''}</div>
+    <div><b>Insurance:</b> ${p.insuranceProvider||'—'} ${p.insurancePolicy?`(${p.insurancePolicy})`:''}</div>
+    <hr>
+    <div><b>Active injuries (${active.length})</b><br>${active.map(i=>`• ${i.injuryType} (${i.bodyPart||''}) - ${i.status}`).join('<br>')||'None'}</div>
+    <div style='margin-top:8px'><b>Past injuries (${past.length})</b><br>${past.slice(0,8).map(i=>`• ${i.injuryType} (${new Date(i.createdAt).toLocaleDateString()})`).join('<br>')||'None'}</div>
+    <div style='margin-top:8px'><b>Rehab plans (${plans.length})</b><br>${plans.map(r=>`• ${r.title}`).join('<br>')||'None'}</div>
+    <div style='margin-top:8px'><b>Recent treatments</b><br>${treatments.map(t=>`• ${t.date}: ${t.treatmentType}`).join('<br>')||'None'}</div>
+    <div style='margin-top:10px'><b>Timeline (latest updates)</b><br>${timeline.map(x=>`• ${new Date(x.at).toLocaleString()} — ${x.type}: ${x.text}`).join('<br>')||'None'}</div>
+  `;
+}
+function selectProfilePlayer(id){ selectedProfilePlayerId=id; renderPlayerProfiles(); }
+
+function renderPlayerPortal(){
+  if(currentRole()!=='player') return;
+  const player = data.players[0];
+  if(!player){ $('playerDetails').textContent='No linked player profile. Ask admin to set your playerId.'; return; }
+  $('playerDetails').innerHTML = `Name: <b>${player.name}</b> | Club: <b>${by(data.clubs,player.clubId)?.name||''}</b> | Position: <b>${player.position||''}</b> | Emergency: <b>${player.emergencyName||''} ${player.emergencyPhone||''}</b>`;
+  $('playerInjBody').innerHTML = data.injuries.slice().reverse().map(i=>`<tr><td>${i.injuryType}</td><td>${i.description||''}</td><td>${i.status}</td><td>${i.rehabNotes||''}</td><td>${new Date(i.createdAt).toLocaleDateString()}</td></tr>`).join('');
+  $('playerTreatBody').innerHTML = data.treatments.slice().reverse().map(t=>`<tr><td>${t.date}</td><td>${t.treatmentType}</td><td>${t.clinician||''}</td></tr>`).join('');
+  $('playerPlanBody').innerHTML = data.rehabPlans.slice().reverse().map(r=>`<tr><td>${r.title||''}</td><td>${r.goal||''}</td><td>${(r.tasks||[]).map(t=>`${t.completed?'✅':'⬜'} ${t.exercise||t.text||''}${t.dose?` · ${t.dose}`:''}${t.frequency?` · ${t.frequency}`:''}${t.painScore?` · Pain ${t.painScore}/10`:''}${(t.completionLogs&&t.completionLogs.length)?`<div class='muted'>Last: ${new Date(t.completionLogs[t.completionLogs.length-1].at).toLocaleDateString()} — ${t.completionLogs[t.completionLogs.length-1].comment||'No comment'}</div>`:''} <button onclick="completeTask('${r.id}','${t.id}',${!t.completed})">${t.completed?'Undo':'Done'}</button> <button onclick="logTaskCompletion('${r.id}','${t.id}')">Log Today</button>`).join('<br>')}</td></tr>`).join('');
+  fill($('playerInjurySelect'), data.injuries, i => `${i.injuryType} (${i.status})`);
+  fill($('playerTreatmentSelect'), data.treatments, t => `${t.date} - ${t.treatmentType}`,'Select treatment');
+  fill($('playerPlanSelect'), data.rehabPlans, r => `${r.title}`,'Select rehab plan');
+}
+async function addClub(){if(!$('clubName') || !$('clubName').value)return;await api('/api/clubs',{method:'POST',body:JSON.stringify({name:$('clubName').value})});$('clubName').value='';refresh();}
+async function createClubFromMgmt(){
+  if(!$('newClubName').value) return alert('Club name is required');
+  await api('/api/clubs',{method:'POST',body:JSON.stringify({name:$('newClubName').value,clubIndicator:$('newClubIndicator').value,contactEmail:$('newClubEmail').value})});
+  $('newClubName').value=''; $('newClubIndicator').value=''; $('newClubEmail').value='';
+  refresh();
+}
+async function deleteSelectedClub(){
+  const id = $('cmClub').value; if(!id) return;
+  const club = by(data.clubs,id);
+  const ok = confirm(`Deactivate club "${club?.name||id}"? Data is preserved and can be restored.`);
+  if(!ok) return;
+  await api('/api/clubs/'+id,{method:'DELETE'});
+  refresh();
+}
+async function restoreClub(id){
+  await api('/api/clubs/'+id+'/restore',{method:'POST'});
+  refresh();
+}
+async function loadDeletedClubs(){
+  const body = $('deletedClubBody');
+  if(!body || !['admin','club_admin'].includes(me?.role)) return;
+  try{
+    const clubs = await api('/api/admin/deleted-clubs');
+    body.innerHTML = clubs.length ? clubs.map(c=>`<tr><td>${c.name||''}</td><td>${c.clubIndicator||''}</td><td>${(c.deletedAt||'').replace('T',' ').slice(0,16)}</td><td><button onclick="restoreClub('${c.id}')">Restore</button></td></tr>`).join('') : `<tr><td colspan='4' class='muted'>No deleted clubs</td></tr>`;
+  }catch{ body.innerHTML = `<tr><td colspan='4' class='muted'>Unavailable</td></tr>`; }
+}
+async function addPlayer(){
+  const res = await api('/api/players',{method:'POST',body:JSON.stringify({
+    clubId:$('playerClub').value,
+    name:$('playerName').value,
+    number:$('playerNo').value,
+    position:$('playerPos').value,
+    dob:$('playerDob').value,
+    weight:$('playerWeight').value,
+    allergies:$('playerAllergies').value,
+    medications:$('playerMeds').value,
+    emergencyName:$('playerEmergencyName').value,
+    emergencyPhone:$('playerEmergencyPhone').value,
+    loginEmail:$('playerLoginEmail').value,
+    loginPassword:$('playerLoginPassword').value
+  })});
+  ['playerName','playerNo','playerPos','playerDob','playerWeight','playerAllergies','playerMeds','playerEmergencyName','playerEmergencyPhone','playerLoginEmail','playerLoginPassword'].forEach(id=>$(id).value='');
+  if(res?.user){ alert('Player profile + login created. Player can sign in with the email/password you set.'); }
+  refresh();
+}
+async function addMatch(){await api('/api/matches',{method:'POST',body:JSON.stringify({clubId:$('matchClub').value,opponent:$('opp').value,date:$('mdate').value,venue:$('venue').value})});$('opp').value=$('venue').value='';refresh();}
+async function addInjury(){await api('/api/injuries',{method:'POST',body:JSON.stringify({clubId:$('iClub').value,playerId:$('iPlayer').value,matchId:$('iMatch').value,bodyPart:$('body').value,injuryType:$('itype').value,severity:$('sev').value,minute:$('minute').value,mechanism:$('mech').value,description:$('idesc').value,photoUrl:$('photoUrl').value,attachmentUrl:$('attachUrl').value,treatment:$('imm').value,status:$('istat').value,restrictions:$('irestrict').value,rehabNotes:$('rehab').value,expectedReturn:$('ret').value,followUpDate:$('follow').value})});['body','itype','minute','mech','idesc','photoUrl','attachUrl','imm','irestrict','rehab'].forEach(x=>$(x).value='');refresh();}
+async function addTreatment(){const inj=by(data.injuries,$('tInjury').value);if(!inj)return;await api('/api/treatments',{method:'POST',body:JSON.stringify({injuryId:inj.id,playerId:inj.playerId,clubId:inj.clubId,date:$('tDate').value,treatmentType:$('tType').value,notes:$('tNote').value})});$('tType').value=$('tNote').value='';refresh();}
+const rehabTemplates = {
+  'Hamstring Grade 1': [
+    { exercise:'Isometric hamstring hold', dose:'3 x 30s', frequency:'Daily', progressionRule:'Pain <=3/10 before progression' },
+    { exercise:'Glute bridge', dose:'3 x 12', frequency:'Daily', progressionRule:'Increase load weekly' }
+  ],
+  'Hamstring Grade 2': [
+    { exercise:'Isometric hamstring hold', dose:'4 x 30s', frequency:'Daily', progressionRule:'No pain spike next day' },
+    { exercise:'Nordic hamstring (assisted)', dose:'3 x 6', frequency:'3x/week', progressionRule:'Progress to unassisted' }
+  ],
+  'Ankle Sprain Grade 1': [
+    { exercise:'Ankle ROM alphabet', dose:'2 rounds', frequency:'Daily', progressionRule:'Full ROM before plyo' },
+    { exercise:'Single-leg balance', dose:'3 x 45s', frequency:'Daily', progressionRule:'Eyes closed progression' }
+  ],
+  'Concussion RTP Protocol': [
+    { exercise:'Symptom-limited activity', dose:'15-20 min', frequency:'Daily', progressionRule:'No symptom increase 24h' },
+    { exercise:'Light aerobic exercise', dose:'15 min', frequency:'Daily', progressionRule:'Advance stage after 24h symptom-free' }
+  ],
+  'Shoulder AC Joint': [
+    { exercise:'Scapular retraction', dose:'3 x 12', frequency:'Daily', progressionRule:'Pain <=2/10' },
+    { exercise:'Isometric external rotation', dose:'3 x 10', frequency:'Daily', progressionRule:'Progress to band resistance' }
+  ],
+  'Knee MCL': [
+    { exercise:'Quad set', dose:'3 x 15', frequency:'Daily', progressionRule:'No swelling increase' },
+    { exercise:'Step-up', dose:'3 x 10', frequency:'3x/week', progressionRule:'Increase step height' }
+  ]
+};
+
+function renderDraftTasks(){
+  $('rpDraftBody').innerHTML = rpDraftTasks.map((t,idx)=>`<tr><td>${t.exercise||''}</td><td>${t.dose||''}</td><td>${t.frequency||''}</td><td>${t.progressionRule||''}</td><td>${t.attachmentUrl?`<a href='${t.attachmentUrl}' target='_blank'>Link</a>`:''}</td><td><button onclick='removeDraftTask(${idx})'>Remove</button></td></tr>`).join('');
+}
+function addDraftTask(){
+  const exercise = $('taskExercise').value.trim();
+  if(!exercise) return;
+  rpDraftTasks.push({ exercise, dose:$('taskDose').value.trim(), frequency:$('taskFreq').value.trim(), progressionRule:$('taskProgress').value.trim(), attachmentUrl:$('taskAttach').value.trim(), painScore:'', notes:'' });
+  ['taskExercise','taskDose','taskFreq','taskProgress','taskAttach'].forEach(id=>$(id).value='');
+  renderDraftTasks();
+}
+function removeDraftTask(idx){ rpDraftTasks.splice(idx,1); renderDraftTasks(); }
+function applyRehabTemplate(){
+  const t = $('rpTemplate').value;
+  if(!t || !rehabTemplates[t]) return;
+  rpDraftTasks = rehabTemplates[t].map(x=>({ ...x, painScore:'', notes:'', attachmentUrl:x.attachmentUrl||'' }));
+  if(!$('rpTitle').value) $('rpTitle').value = t;
+  renderDraftTasks();
+}
+
+async function createRehabPlan(){
+  const playerId = $('rpPlayer')?.value;
+  const tasks = rpDraftTasks || [];
+  if(!playerId){ if($('rpErr')) $('rpErr').textContent='Select a player first.'; return; }
+  if(!tasks.length){ if($('rpErr')) $('rpErr').textContent='Add at least one rehab task.'; return; }
+  if($('rpErr')) $('rpErr').textContent='';
+  await api('/api/rehab-plans',{method:'POST',body:JSON.stringify({playerId,title:$('rpTitle').value,goal:$('rpGoal').value,template:$('rpTemplate').value,tasks})});
+  $('rpTitle').value=''; $('rpGoal').value=''; $('rpTemplate').value=''; rpDraftTasks=[]; renderDraftTasks();
+  refresh();
+}
+
+async function completeTask(planId, taskId, completed){
+  let completionComment = '';
+  let painScore = '';
+  if(completed){
+    completionComment = prompt('Add completion comment (what you did / symptoms):') || '';
+    painScore = prompt('Pain score now? (0-10, optional)') || '';
+  }
+  await api(`/api/rehab-plans/${planId}/tasks/${taskId}`,{method:'PATCH',body:JSON.stringify({completed,completionComment,painScore,completionDate:new Date().toISOString()})});
+  refresh();
+}
+async function logTaskCompletion(planId, taskId){
+  const completionComment = prompt('Log today: what did you complete?') || '';
+  const painScore = prompt('Pain score now? (0-10, optional)') || '';
+  await api(`/api/rehab-plans/${planId}/tasks/${taskId}`,{method:'PATCH',body:JSON.stringify({completed:true,completionComment,painScore,completionDate:new Date().toISOString()})});
+  refresh();
+}
+async function addEvent(){await api('/api/events',{method:'POST',body:JSON.stringify({clubId:$('evClub').value,playerId:$('evPlayer').value,eventType:$('evType').value,title:$('evTitle').value,eventDate:$('evDate').value,notes:$('evNotes').value})});$('evTitle').value=$('evNotes').value='';refresh();}
+async function addContact(){await api('/api/contacts',{method:'POST',body:JSON.stringify({clubId:$('cClub').value,name:$('cName').value,type:$('cType').value,phone:$('cPhone').value,email:$('cEmail').value})});$('cName').value=$('cPhone').value=$('cEmail').value='';refresh();}
+function statusChipClass(s){const x=String(s||'').toLowerCase();if(x.includes('out')) return 'out'; if(x.includes('mod')||x.includes('test')||x.includes('doubt')) return 'modified'; return 'available';}
+async function loadCoach(){const cid=$('coachClub').value;if(!cid)return;const rows=await api('/api/coach/club/'+cid);$('coachUpdated').textContent='Last updated: '+new Date().toLocaleString();$('coachBody').innerHTML=rows.map(r=>`<tr><td>${r.name}</td><td><span class="chip ${statusChipClass(r.status)}">${r.status}</span></td><td>${r.injuryType||''}</td><td>${r.restrictions||''}</td><td>${r.emergencyName} ${r.emergencyPhone}</td><td>${r.lastUpdatedAt?new Date(r.lastUpdatedAt).toLocaleString():''}</td></tr>`).join('');}
+
+function applyPackageTier(){
+  const tier = $('cmTier')?.value;
+  const defaults = { Bronze: 99, Silver: 199, Gold: 349, Enterprise: 599 };
+  if (tier && defaults[tier] !== undefined) $('cmFee').value = defaults[tier];
+}
+function selectClubFromList(clubId){
+  $('cmClub').value = clubId;
+  loadClubMgmt();
+}
+function loadClubMgmt(){
+  const club = by(data.clubs, $('cmClub').value);
+  if(!club){ $('cmStatus').textContent='Select a club to view billing status.'; return; }
+  $('cmName').value = club.name || '';
+  $('cmIndicator').value = club.clubIndicator || '';
+  $('cmEmail').value = club.contactEmail || '';
+  $('cmTier').value = club.packageTier || 'Bronze';
+  $('cmFee').value = club.monthlyFee ?? '';
+  $('cmNext').value = club.nextBillingDate || '';
+  $('cmStatus').innerHTML = `Indicator: <b>${club.clubIndicator||'—'}</b> · Plan: <b>${club.packageTier||'Bronze'}</b> · Status: <b>${club.paymentStatus||'Unknown'}</b> · Last payment: <b>${club.lastPaymentDate||'—'}</b> · Next billing: <b>${club.nextBillingDate||'—'}</b>`;
+}
+async function saveClubDetails(){
+  const id = $('cmClub').value; if(!id) return;
+  await api('/api/clubs/'+id,{method:'PATCH',body:JSON.stringify({name:$('cmName').value,clubIndicator:$('cmIndicator').value,contactEmail:$('cmEmail').value,packageTier:$('cmTier').value,monthlyFee:$('cmFee').value,nextBillingDate:$('cmNext').value})});
+  refresh();
+}
+async function recordClubPayment(){
+  const id = $('cmClub').value; if(!id) return;
+  await api('/api/clubs/'+id+'/payment',{method:'POST',body:JSON.stringify({paymentDate:new Date().toISOString().slice(0,10)})});
+  refresh();
+}
+
+async function submitPlayerUpdate(){
+  const injuryId = $('playerInjurySelect').value;
+  if(!injuryId) return alert('Select an injury');
+  await api('/api/player/injuries/'+injuryId+'/update',{method:'POST',body:JSON.stringify({updateText:$('playerUpdateText').value,certificateUrl:$('playerCertUrl').value,worse:$('playerWorse').checked})});
+  $('playerUpdateText').value=''; $('playerCertUrl').value=''; $('playerWorse').checked=false;
+  alert('Update submitted');
+  refresh();
+}
+async function submitPlayerTreatmentComment(){
+  const targetId = $('playerTreatmentSelect').value;
+  const text = $('playerTreatmentComment').value.trim();
+  if(!targetId || !text) return alert('Select treatment and enter comment');
+  await api('/api/player/comments',{method:'POST',body:JSON.stringify({targetType:'treatment',targetId,text})});
+  $('playerTreatmentComment').value='';
+  alert('Treatment comment submitted');
+  refresh();
+}
+async function submitPlayerPlanComment(){
+  const targetId = $('playerPlanSelect').value;
+  const text = $('playerPlanComment').value.trim();
+  if(!targetId || !text) return alert('Select rehab plan and enter comment');
+  await api('/api/player/comments',{method:'POST',body:JSON.stringify({targetType:'rehabPlan',targetId,text})});
+  $('playerPlanComment').value='';
+  alert('Rehab comment submitted');
+  refresh();
+}
+function exportCSV(){const rows=[['Club','Player','Type','Description','Status','Severity','Date']].concat(filteredInjuries().map(i=>[by(data.clubs,i.clubId)?.name||'',by(data.players,i.playerId)?.name||'',i.injuryType,i.description||'',i.status,i.severity,i.createdAt]));const csv=rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n');const b=new Blob([csv],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='injuries.csv';a.click();URL.revokeObjectURL(a.href);} 
+function openDrawer(injuryId){
+  const i = data.injuries.find(x=>x.id===injuryId); if(!i) return;
+  const p = by(data.players,i.playerId); const c = by(data.clubs,i.clubId);
+  const treats = data.treatments.filter(t=>t.injuryId===i.id).slice().reverse().slice(0,3);
+  const plans = data.rehabPlans.filter(r=>r.playerId===i.playerId);
+  $('drawerContent').innerHTML = `
+    <div><b>${p?.name||'Unknown'}</b> · ${c?.name||''}</div>
+    <div class='muted' style='margin:6px 0 10px'>Status: <span class='chip ${statusChipClass(i.status)}'>${i.status}</span> · Severity: ${i.severity}</div>
+    <div><b>Injury:</b> ${i.injuryType} (${i.bodyPart||''})</div>
+    <div><b>Description:</b> ${i.description||'-'}</div>
+    <div><b>Latest treatment:</b> ${treats[0]? `${treats[0].date} · ${treats[0].treatmentType}`:'None'}</div>
+    <div><b>Rehab plans:</b> ${plans.length}</div>
+    <div><b>Next review:</b> ${i.followUpDate||'-'}</div>
+    <div><b>Audit:</b> Created by ${i.createdBy||'-'} at ${i.createdAt?new Date(i.createdAt).toLocaleString():'-'}<br>Updated by ${i.updatedBy||'-'} at ${i.updatedAt?new Date(i.updatedAt).toLocaleString():'-'}</div>
+    <div style='margin-top:10px;display:flex;gap:8px;flex-wrap:wrap'>
+      <button class='primary' onclick="tab('treatments',document.querySelector('.nav-btn[data-id=\'treatments\']'));closeDrawer();">Add treatment</button>
+      <button onclick="tab('injury',document.querySelector('.nav-btn[data-id=\'injury\']'));closeDrawer();">Update status</button>
+      <button onclick="quickClear('${i.id}')">Clear</button>
+    </div>`;
+  $('drawerBackdrop').classList.add('open');
+  $('playerDrawer').classList.add('open');
+}
+function closeDrawer(){ $('drawerBackdrop').classList.remove('open'); $('playerDrawer').classList.remove('open'); }
+async function quickClear(injuryId){ await api('/api/injuries/'+injuryId,{method:'PATCH',body:JSON.stringify({status:'Cleared'})}); closeDrawer(); refresh(); }
+function applyReportPreset(){
+  logPage = 1;
+  const p = $('reportPreset')?.value || '';
+  const today = new Date();
+  if(p==='open'){ $('logStatus').value='Out'; $('logSearch').value=''; }
+  if(p==='last30'){ $('fromDate').value = new Date(today.getTime()-29*24*60*60*1000).toISOString().slice(0,10); $('toDate').value=today.toISOString().slice(0,10); $('logStatus').value=''; $('logSearch').value=''; }
+  if(p==='concussion'){ $('logSearch').value='concussion'; $('logStatus').value=''; }
+  if(p==='highsev'){ $('logSearch').value=''; $('logStatus').value=''; }
+  render();
+}
+
+function parseClubIds(text){return String(text||'').split(',').map(s=>s.trim()).filter(Boolean)}
+function addIndicatorToken(){
+  const id = $('uClubPicker')?.value;
+  if(!id) return;
+  const c = by(data.clubs,id);
+  const token = c?.clubIndicator || c?.name || '';
+  if(!token) return;
+  const current = String($('uClubs').value||'').split(',').map(s=>s.trim()).filter(Boolean);
+  if(!current.includes(token)) current.push(token);
+  $('uClubs').value = current.join(',');
+}
+function norm(s){ return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); }
+function parseClubIndicatorsToIds(text){
+  const tokens = String(text||'').split(/[;,\n]/).map(s=>s.trim()).filter(Boolean);
+  const ids = [];
+  const unmatched = [];
+  tokens.forEach(tok => {
+    const t = norm(tok);
+    const club = data.clubs.find(c => norm(c.clubIndicator)===t || norm(c.name)===t || String(c.id)===tok);
+    if(club?.id) ids.push(club.id); else unmatched.push(tok);
+  });
+  return { ids:[...new Set(ids)], unmatched };
+}
+function clubNames(ids){return (ids||[]).map(id=>{const c=by(data.clubs,id); return c ? `${c.name}${c.clubIndicator?` (${c.clubIndicator})`:''}` : id}).join(', ')}
+async function saveUserAccess(userId){
+  const raw=$('assign_'+userId)?.value||'';
+  const playerId=$('playerSel_'+userId)?.value||$('player_'+userId)?.value||'';
+  const role=$('role_'+userId)?.value||'';
+  const parsed = ['coach','trainer','club_admin','player'].includes(role) ? parseClubIndicatorsToIds(raw) : { ids:[], unmatched:[] };
+  if(parsed.unmatched.length){ alert('Unmatched indicators: '+parsed.unmatched.join(', ')); }
+  await api('/api/users/'+userId,{method:'PATCH',body:JSON.stringify({role,assignedClubIds:parsed.ids,playerId})});
+  loadUsers();
+}
+async function deleteUser(userId){
+  const ok = confirm('Deactivate this user? You can restore later.');
+  if(!ok) return;
+  await api('/api/users/'+userId,{method:'DELETE'});
+  loadUsers();
+}
+async function restoreUser(userId){
+  await api('/api/users/'+userId+'/restore',{method:'POST'});
+  loadUsers();
+}
+async function resetUserPassword(userId){
+  const pw = prompt('Enter new password (min 6 chars):');
+  if(!pw) return;
+  await api('/api/users/'+userId+'/reset-password',{method:'POST',body:JSON.stringify({newPassword:pw})});
+  alert('Password reset successfully');
+}
+async function loadUsers(){
+  const includeDeleted = $('userShowDeleted')?.checked ? '1' : '0';
+  const users=await api('/api/users?includeDeleted='+includeDeleted);
+  if($('uClubHints')) $('uClubHints').textContent = 'Available indicators: ' + (data.clubs.map(c => `${c.clubIndicator||'-'} (${c.name})`).join(' · ') || 'No clubs yet');
+  const roleOptions = ['admin','club_admin','staff','coach','trainer','physio','player'];
+  const clubFilter = $('userFilterClub')?.value || '';
+  const q = ($('userFilterSearch')?.value || '').toLowerCase().trim();
+  const filtered = users.filter(u => {
+    if (clubFilter) {
+      const clubs = u.assignedClubIds || [];
+      if (!clubs.includes(clubFilter)) return false;
+    }
+    if (q) {
+      const hay = `${u.name||''} ${u.email||''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  $('uBody').innerHTML=filtered.map(u=>{
+    const linkedPlayer = by(data.players,u.playerId);
+    const linkBadge = u.role==='player' ? (linkedPlayer ? `<span class='chip ok'>Linked: ${linkedPlayer.name}</span>` : `<span class='chip out'>Unlinked</span>`) : '—';
+    const playerSelect = u.role==='player' ? `<select id='playerSel_${u.id}' ${u.deletedAt?'disabled':''}><option value=''>Select player profile</option>${data.players.map(p=>`<option value='${p.id}' ${u.playerId===p.id?'selected':''}>${p.name} (${by(data.clubs,p.clubId)?.clubIndicator||''})</option>`).join('')}</select>` : `<input id='player_${u.id}' placeholder='playerId' value='' disabled>`;
+    return `<tr style='${u.deletedAt?"opacity:.6;background:#fff7ed;":""}'><td>${u.name}${u.deletedAt?" <span class='muted'>(deleted)</span>":''}</td><td>${u.email}</td><td><select id='role_${u.id}' ${u.deletedAt?'disabled':''}>${roleOptions.map(r=>`<option ${u.role===r?'selected':''}>${r}</option>`).join('')}</select></td><td>${clubNames(u.assignedClubIds||[])}</td><td>${linkBadge}<div style='margin-top:4px'>${playerSelect}</div></td><td><input id='assign_${u.id}' placeholder='GW,TOR' value='${(u.assignedClubIds||[]).map(id=>by(data.clubs,id)?.clubIndicator||id).join(',')}' ${!['coach','trainer','player','club_admin'].includes(u.role)||u.deletedAt?'disabled':''}><button ${u.deletedAt?'disabled':''} onclick="saveUserAccess('${u.id}')">Save</button> <button ${u.deletedAt?'disabled':''} onclick="resetUserPassword('${u.id}')">Reset Password</button> ${u.deletedAt?`<button onclick="restoreUser('${u.id}')">Restore</button>`:`<button style='background:#fee2e2;color:#991b1b;border-color:#fecaca' onclick="deleteUser('${u.id}')">Delete</button>`}</td></tr>`;
+  }).join('');
+}
+async function addUser(){
+  const role = $('uRole').value;
+  const parsed = ['coach','trainer','club_admin','player'].includes(role) ? parseClubIndicatorsToIds($('uClubs').value) : { ids:[], unmatched:[] };
+  if (['coach','trainer','club_admin','player'].includes(role) && $('uClubs').value && parsed.ids.length===0) {
+    alert('No matching club indicators found. Check Club Management indicators (e.g. GW,TOR).');
+    return;
+  }
+  if(parsed.unmatched.length){ alert('Some indicators were not matched: '+parsed.unmatched.join(', ')); }
+  await api('/api/users',{method:'POST',body:JSON.stringify({name:$('uName').value,email:$('uEmail').value,password:$('uPass').value,role,assignedClubIds:parsed.ids,playerId:$('uPlayerId').value})});
+  $('uName').value=$('uEmail').value=$('uPass').value=$('uClubs').value=$('uPlayerId').value='';
+  loadUsers();
+}
+
+async function downloadBackup(){
+  const res = await fetch('/api/admin/backup');
+  if(!res.ok) return alert('Backup failed');
+  const blob = await res.blob();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `injury-tracker-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+async function restoreBackup(){
+  const file = $('restoreFile')?.files?.[0];
+  if(!file) return alert('Choose a backup file first');
+  const text = await file.text();
+  let json;
+  try { json = JSON.parse(text); } catch { return alert('Invalid JSON file'); }
+  const preview = await api('/api/admin/restore-preview',{method:'POST',body:JSON.stringify(json)});
+  const lines = Object.keys(preview.current||{}).map(k=>`${k}: ${preview.current[k]} -> ${preview.incoming[k]} (${preview.delta[k]>=0?'+':''}${preview.delta[k]})`);
+  const ok = confirm('Restore backup now? This overwrites current app data.\n\n'+lines.join('\n'));
+  if(!ok) return;
+  await api('/api/admin/restore',{method:'POST',body:JSON.stringify(json)});
+  alert('Backup restored');
+  refresh();
+}
+
+function toggleSidelineForm(){ $('sidelineCard').classList.toggle('hidden'); }
+async function submitSidelineInjury(){
+  const playerId = $('sPlayer').value;
+  const body = $('sBody').value.trim();
+  const type = $('sType').value.trim();
+  if(!playerId || !body || !type){
+    if($('sErr')) $('sErr').textContent = 'Player, body part and type are required.';
+    return;
+  }
+  if($('sErr')) $('sErr').textContent = '';
+  const p = by(data.players, playerId);
+  await api('/api/injuries',{method:'POST',body:JSON.stringify({clubId:p.clubId,playerId,matchId:'',bodyPart:body,injuryType:type,severity:$('sSeverity').value,status:$('sStatus').value,description:$('sNotes').value})});
+  ['sBody','sType','sNotes'].forEach(id=>$(id).value='');
+  refresh();
+}
+
+function openQuick(type='injury'){
+  $('quickModal').classList.add('open');
+  $('qInjuryDate').value = new Date().toISOString().slice(0,10);
+  $('qTreatDate').value = new Date().toISOString().slice(0,10);
+  fill($('qInjuryPlayer'), data.players, p=>`${p.name} (${by(data.clubs,p.clubId)?.name||''})`, 'Select player');
+  fill($('qTreatInjury'), data.injuries.slice().reverse(), i=>`${by(data.players,i.playerId)?.name||''} - ${i.injuryType}`, 'Select injury');
+  quickTab(type);
+}
+function closeQuick(){ $('quickModal').classList.remove('open'); }
+function quickTab(type){
+  $('quickInjury').classList.remove('active'); $('quickTreatment').classList.remove('active');
+  $('qTabInjury').classList.remove('active'); $('qTabTreatment').classList.remove('active');
+  if(type==='treatment'){ $('quickTreatment').classList.add('active'); $('qTabTreatment').classList.add('active'); }
+  else { $('quickInjury').classList.add('active'); $('qTabInjury').classList.add('active'); }
+}
+async function submitQuickInjury(){
+  const playerId = $('qInjuryPlayer').value;
+  if(!playerId || !$('qBodyPart').value || !$('qInjuryType').value){ $('qErrInjury').textContent='Player, body part and injury type are required.'; return; }
+  $('qErrInjury').textContent='';
+  const p = by(data.players, playerId);
+  await api('/api/injuries',{method:'POST',body:JSON.stringify({clubId:p.clubId,playerId,matchId:'',bodyPart:$('qBodyPart').value,injuryType:$('qInjuryType').value,severity:$('qSeverity').value,minute:'',mechanism:'',description:$('qNotes').value,status:$('qStatus').value,expectedReturn:$('qReturn').value,followUpDate:$('qInjuryDate').value})});
+  closeQuick();
+  refresh();
+}
+async function submitQuickTreatment(){
+  const injuryId = $('qTreatInjury').value;
+  if(!injuryId){ $('qErrTreat').textContent='Injury selection is required.'; return; }
+  $('qErrTreat').textContent='';
+  const inj = by(data.injuries, injuryId);
+  await api('/api/treatments',{method:'POST',body:JSON.stringify({injuryId,playerId:inj.playerId,clubId:inj.clubId,date:$('qTreatDate').value,treatmentType:$('qTreatType').value,notes:$('qTreatNotes').value})});
+  closeQuick();
+  refresh();
+}
+
+
+
+['iClub','evClub'].forEach(id=>$(id)?.addEventListener('change',()=>refresh()));
+$('cmClub')?.addEventListener('change',loadClubMgmt);
+initUiPrefs();
+init();
+</script>
+</body>
+</html>
