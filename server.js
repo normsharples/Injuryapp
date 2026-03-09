@@ -840,5 +840,5 @@ app.post('/api/admin/restore', auth, requireRole('admin'), (req, res) => {
 
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-const port = 8095;
+const port = Number(process.env.PORT || 8095);
 app.listen(port, () => console.log(`Injury tracker running on http://localhost:${port}`));
